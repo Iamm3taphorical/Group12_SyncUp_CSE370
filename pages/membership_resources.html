@@ -1,0 +1,672 @@
+<div class="space-y-6">
+    <!-- Header + Sub-tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Group Membership & Resource Management</h2>
+        </div>
+        <div class="inline-flex rounded-xl bg-gray-200/70 dark:bg-gray-800 p-1 border border-gray-200 dark:border-gray-700">
+            <button onclick="switchM3Tab('requests')" id="m3-tab-requests" class="px-4 py-1.5 text-sm font-medium rounded-lg inline-flex items-center gap-1.5">
+                <span>Join Requests</span>
+                <span id="m3-count-requests" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200">0</span>
+            </button>
+            <button onclick="switchM3Tab('members')" id="m3-tab-members" class="px-4 py-1.5 text-sm font-medium rounded-lg inline-flex items-center gap-1.5">
+                <span>Group Members</span>
+                <span id="m3-count-members" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200">0</span>
+            </button>
+            <button onclick="switchM3Tab('resources')" id="m3-tab-resources" class="px-4 py-1.5 text-sm font-medium rounded-lg inline-flex items-center gap-1.5">
+                <span>Shared Resources</span>
+                <span id="m3-count-resources" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200">0</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 1: JOIN REQUESTS ==================== -->
+    <div id="m3-panel-requests" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="loadRequests('join')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">All Requests</button>
+                <div class="flex items-center gap-1.5">
+                    <select id="req-group-filter" onchange="this.value ? loadRequests('nested', this.value) : loadRequests('join')" class="px-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                        <option value="">All Groups</option>
+                    </select>
+                    <button onclick="const v = document.getElementById('req-group-filter').value; v ? loadRequests('nested', v) : loadRequests('join')" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Filter</button>
+                </div>
+            </div>
+            <button onclick="openRequestModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i> Send Join Request
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400">
+                    <tr>
+                        <th class="px-5 py-3">ID</th>
+                        <th class="px-5 py-3">Student</th>
+                        <th class="px-5 py-3">Study Group</th>
+                        <th class="px-5 py-3">Requested At</th>
+                        <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="m3-requests-body" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 2: GROUP MEMBERS ==================== -->
+    <div id="m3-panel-members" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="loadMembers('join')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">All Members</button>
+                <div class="flex items-center gap-1.5">
+                    <select id="mem-group-filter" onchange="this.value ? loadMembers('nested', this.value) : loadMembers('join')" class="px-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                        <option value="">All Groups</option>
+                    </select>
+                    <button onclick="const v = document.getElementById('mem-group-filter').value; v ? loadMembers('nested', v) : loadMembers('join')" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Filter</button>
+                </div>
+            </div>
+            <button id="add-member-btn" onclick="openMemberModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Add Member
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400">
+                    <tr>
+                        <th class="px-5 py-3">Student</th>
+                        <th class="px-5 py-3">Study Group</th>
+                        <th class="px-5 py-3">Role</th>
+                        <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3">Joined At</th>
+                        <th class="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="m3-members-body" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 3: SHARED RESOURCES ==================== -->
+    <div id="m3-panel-resources" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="loadResources('join')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">All Resources</button>
+                <button onclick="loadResources('files')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Uploaded Files Only</button>
+                <button onclick="loadResources('links')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">External Links Only</button>
+                <div class="flex items-center gap-1.5">
+                    <select id="res-group-filter" onchange="this.value ? loadResources('nested', this.value) : loadResources('join')" class="px-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                        <option value="">All Groups</option>
+                    </select>
+                    <button onclick="const v = document.getElementById('res-group-filter').value; v ? loadResources('nested', v) : loadResources('join')" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Filter</button>
+                </div>
+            </div>
+            <button onclick="openResourceModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i> Share Resource
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400">
+                    <tr>
+                        <th class="px-5 py-3">Title & Description</th>
+                        <th class="px-5 py-3">Type</th>
+                        <th class="px-5 py-3">Resource Link / File</th>
+                        <th class="px-5 py-3">Shared Groups</th>
+                        <th class="px-5 py-3">Uploaded By</th>
+                        <th class="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="m3-resources-body" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL: SEND JOIN REQUEST ==================== -->
+<div id="request-modal" class="fixed inset-0 bg-gray-900/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+            <h3 class="text-lg font-semibold">Send Join Request</h3>
+            <button onclick="document.getElementById('request-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="handleFormSubmit(event, '/api/joinRequest/create.php', () => { document.getElementById('request-modal').classList.add('hidden'); loadRequests('join'); refreshM3TabCounts(); })" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-medium mb-1">Student</label>
+                <select id="req-student-select" name="student_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium mb-1">Private Study Group</label>
+                <select id="req-group-select" name="group_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></select>
+                <p class="text-[11px] text-gray-400 mt-1">Only private groups require approval. Public groups can be joined directly.</p>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('request-modal').classList.add('hidden')" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Send Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ==================== MODAL: ADD MEMBER ==================== -->
+<div id="member-modal" class="fixed inset-0 bg-gray-900/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+            <h3 class="text-lg font-semibold">Add Group Member</h3>
+            <button onclick="document.getElementById('member-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="handleFormSubmit(event, '/api/member/create.php', () => { document.getElementById('member-modal').classList.add('hidden'); loadMembers('join'); refreshM3TabCounts(); })" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-medium mb-1">Student ID</label>
+                <input type="text" id="mem-student-select" name="student_id" required placeholder="e.g. 2021004" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium mb-1">Study Group</label>
+                <select id="mem-group-select" name="group_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium mb-1">Role</label>
+                    <select name="role" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                        <option value="Member">Member</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Status</label>
+                    <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('member-modal').classList.add('hidden')" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Add Member</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ==================== MODAL: ADD/EDIT RESOURCE ==================== -->
+<div id="resource-modal" class="fixed inset-0 bg-gray-900/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+            <h3 id="resource-modal-title" class="text-lg font-semibold">Share Study Resource</h3>
+            <button onclick="document.getElementById('resource-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="resource-form" enctype="multipart/form-data" class="p-6 space-y-4 overflow-y-auto">
+            <input type="hidden" id="res-id" name="resource_id">
+            <div>
+                <label class="block text-xs font-medium mb-1">Title</label>
+                <input type="text" id="res-title" name="title" required placeholder="e.g. Week 5 ER Diagram Slides" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium mb-1">Description</label>
+                <textarea id="res-desc" name="description" rows="2" placeholder="Brief notes about this resource..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></textarea>
+            </div>
+
+            <!-- Resource Type Selector -->
+            <div id="res-kind-wrap">
+                <label class="block text-xs font-medium mb-1">Resource Type</label>
+                <select id="res-kind" name="resource_kind" onchange="toggleResourceSubtypeFields()" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                    <option value="UPLOADED_FILE">Uploaded File</option>
+                    <option value="EXTERNAL_LINK">External Link</option>
+                </select>
+            </div>
+
+            <!-- Subtype 1: UPLOADED_FILE -->
+            <div id="subtype-file-fields" class="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 space-y-3">
+                <div id="res-file-upload-wrap">
+                    <label class="block text-xs font-medium mb-1">Upload File from Computer <span class="text-gray-400 font-normal">(optional if providing File URL below)</span></label>
+                    <input type="file" id="res-file-input" name="file_upload" class="w-full text-xs text-gray-600 dark:text-gray-300">
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-medium mb-1">File URL</label>
+                        <input type="text" id="res-file-url" name="file_url" placeholder="https://... or /uploads/..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">File Type</label>
+                        <select id="res-file-type" name="file_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                            <option value="PDF">PDF</option>
+                            <option value="DOCX">DOCX</option>
+                            <option value="PPTX">PPTX</option>
+                            <option value="PNG">PNG</option>
+                            <option value="ZIP">ZIP</option>
+                            <option value="TXT">TXT</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subtype 2: EXTERNAL_LINK -->
+            <div id="subtype-link-fields" class="hidden p-4 rounded-xl bg-purple-50/70 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 space-y-3">
+                <div>
+                    <label class="block text-xs font-medium mb-1">External URL</label>
+                    <input type="url" id="res-ext-url" name="url" placeholder="https://www.youtube.com/..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Platform</label>
+                    <select id="res-platform" name="platform" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                        <option value="YouTube">YouTube</option>
+                        <option value="Google Drive">Google Drive</option>
+                        <option value="GitHub">GitHub</option>
+                        <option value="Notion">Notion</option>
+                        <option value="Docs / Website">Docs / Website</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Study Group Selector -->
+            <div>
+                <label class="block text-xs font-medium mb-1.5">Share with Study Group(s)</label>
+                <div id="res-groups-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 text-xs"></div>
+            </div>
+
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('resource-modal').classList.add('hidden')" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Save Resource</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+var m3ResourcesCache = [];
+
+async function populateM3GroupFilters() {
+    const [grpRes, memRes] = await Promise.all([
+        apiCall('/api/group/read.php?type=join'),
+        apiCall('/api/member/read.php?type=all')
+    ]);
+    const myId = currentUser ? currentUser.Student_ID : null;
+    const allGroups = grpRes.data || [];
+    const myMemberships = memRes.data || [];
+
+    const memberGroupIds = new Set(myMemberships.filter(m => Number(m.Is_Self) === 1 && m.Status === 'Active').map(m => Number(m.Group_ID)));
+    const adminGroupIds = new Set([
+        ...allGroups.filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID)),
+        ...myMemberships.filter(m => Number(m.Is_Self) === 1 && m.Role === 'Admin' && m.Status === 'Active').map(m => Number(m.Group_ID))
+    ]);
+
+    const addMemBtn = document.getElementById('add-member-btn');
+    if (addMemBtn) {
+        addMemBtn.classList.toggle('hidden', adminGroupIds.size === 0);
+    }
+
+    const reqEl = document.getElementById('req-group-filter');
+    if (reqEl) {
+        const prev = reqEl.value;
+        const adminGroups = allGroups.filter(g => adminGroupIds.has(Number(g.Group_ID)));
+        reqEl.innerHTML = '<option value="">All My Admin Groups</option>' + adminGroups.map(g =>
+            `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
+        ).join('');
+        reqEl.value = prev;
+    }
+
+    const memEl = document.getElementById('mem-group-filter');
+    if (memEl) {
+        const prev = memEl.value;
+        const myGroups = allGroups.filter(g => memberGroupIds.has(Number(g.Group_ID)) || adminGroupIds.has(Number(g.Group_ID)));
+        memEl.innerHTML = '<option value="">All My Groups</option>' + myGroups.map(g =>
+            `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
+        ).join('');
+        memEl.value = prev;
+    }
+
+    const resEl = document.getElementById('res-group-filter');
+    if (resEl) {
+        const prev = resEl.value;
+        const visibleGroups = allGroups.filter(g => g.Visibility === 'Public' || memberGroupIds.has(Number(g.Group_ID)) || adminGroupIds.has(Number(g.Group_ID)));
+        resEl.innerHTML = '<option value="">All Visible Groups</option>' + visibleGroups.map(g =>
+            `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
+        ).join('');
+        resEl.value = prev;
+    }
+}
+
+async function refreshM3TabCounts() {
+    const [reqRes, memRes, resRes] = await Promise.all([
+        apiCall('/api/joinRequest/read.php?type=all'),
+        apiCall('/api/member/read.php?type=all'),
+        apiCall('/api/resource/read.php?type=all')
+    ]);
+    const reqEl = document.getElementById('m3-count-requests');
+    const memEl = document.getElementById('m3-count-members');
+    const resEl = document.getElementById('m3-count-resources');
+    if (reqEl && reqRes.success) reqEl.textContent = (reqRes.data || []).length;
+    if (memEl && memRes.success) memEl.textContent = (memRes.data || []).length;
+    if (resEl && resRes.success) resEl.textContent = (resRes.data || []).length;
+}
+
+function switchM3Tab(tab) {
+    ['requests', 'members', 'resources'].forEach(t => {
+        const panel = document.getElementById('m3-panel-' + t);
+        const btn = document.getElementById('m3-tab-' + t);
+        if (t === tab) {
+            panel.classList.remove('hidden');
+            btn.className = 'px-4 py-1.5 text-sm font-medium rounded-lg inline-flex items-center gap-1.5 bg-white dark:bg-gray-700 text-purple-600 dark:text-purple-300 shadow-sm';
+        } else {
+            panel.classList.add('hidden');
+            btn.className = 'px-4 py-1.5 text-sm font-medium rounded-lg inline-flex items-center gap-1.5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
+        }
+    });
+    if (tab === 'requests') loadRequests('join');
+    if (tab === 'members') loadMembers('join');
+    if (tab === 'resources') loadResources('join');
+}
+
+// ---------- JOIN REQUESTS ----------
+async function loadRequests(type = 'join', filter = '') {
+    const body = document.getElementById('m3-requests-body');
+    const [res, grpRes, memRes] = await Promise.all([
+        apiCall(`/api/joinRequest/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`),
+        apiCall('/api/group/read.php?type=all'),
+        apiCall('/api/member/read.php?type=all')
+    ]);
+    if (!res.success) { showToast(res.message, 'error'); return; }
+
+    const myId = currentUser ? currentUser.Student_ID : null;
+    const creatorGroupIds = new Set(
+        (grpRes.data || []).filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID))
+    );
+    const adminGroupIds = new Set(
+        (memRes.data || []).filter(m => myId && m.Student_ID === myId && m.Role === 'Admin' && m.Status === 'Active').map(m => Number(m.Group_ID))
+    );
+
+    body.innerHTML = res.data.map(r => {
+        const gid = Number(r.Group_ID);
+        const canManage = creatorGroupIds.has(gid) || adminGroupIds.has(gid);
+        const badge = r.Status === 'Accepted'
+            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+            : (r.Status === 'Rejected' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300');
+
+        let actionsHtml = '';
+        if (r.Status === 'Pending') {
+            actionsHtml = canManage
+                ? `<button onclick="updateRequestStatus(${r.Request_ID}, 'Accepted')" class="px-2.5 py-1 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Accept</button>
+                   <button onclick="updateRequestStatus(${r.Request_ID}, 'Rejected')" class="px-2.5 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>`
+                : '<span class="text-xs text-gray-400">Awaiting admin</span>';
+        } else {
+            actionsHtml = `<button onclick="deleteRequest(${r.Request_ID})" class="text-gray-400 hover:text-red-600 p-1" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`;
+        }
+
+        return `
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="px-5 py-3.5 text-gray-500">#${r.Request_ID}</td>
+                <td class="px-5 py-3.5">
+                    <p class="font-medium">${escapeHtml(r.Student_Name || 'Student')}</p>
+                </td>
+                <td class="px-5 py-3.5 font-medium">${escapeHtml(r.Group_Name || ('Group #' + r.Group_ID))}</td>
+                <td class="px-5 py-3.5 text-xs text-gray-500">${escapeHtml(r.Request_Date || '')}</td>
+                <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${badge}">${escapeHtml(r.Status)}</span></td>
+                <td class="px-5 py-3.5 text-right space-x-1.5">
+                    ${actionsHtml}
+                </td>
+            </tr>
+        `;
+    }).join('') || '<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No join requests for your groups</td></tr>';
+    lucide.createIcons();
+}
+
+async function openRequestModal() {
+    const grpRes = await apiCall('/api/group/read.php?type=join');
+    document.getElementById('req-student-select').innerHTML = currentUser
+        ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
+        : '';
+    const privateGroups = (grpRes.data || []).filter(g => g.Visibility === 'Private');
+    document.getElementById('req-group-select').innerHTML = privateGroups.length
+        ? privateGroups.map(g => `<option value="${g.Group_ID}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`).join('')
+        : '<option value="" disabled selected>No private groups available</option>';
+    document.getElementById('request-modal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+async function updateRequestStatus(id, status) {
+    const fd = new FormData();
+    fd.append('request_id', id);
+    fd.append('status', status);
+    const res = await apiCall('/api/joinRequest/update.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); loadRequests('join'); refreshM3TabCounts(); }
+    else showToast(res.message, 'error');
+}
+
+async function deleteRequest(id) {
+    if (!await customConfirm('Delete this join request?')) return;
+    const fd = new FormData();
+    fd.append('request_id', id);
+    const res = await apiCall('/api/joinRequest/delete.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); loadRequests('join'); refreshM3TabCounts(); }
+    else showToast(res.message, 'error');
+}
+
+// ---------- GROUP MEMBERS ----------
+async function loadMembers(type = 'join', filter = '') {
+    const body = document.getElementById('m3-members-body');
+    const res = await apiCall(`/api/member/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`);
+    if (!res.success) { showToast(res.message, 'error'); return; }
+
+    body.innerHTML = res.data.map(m => {
+        const isSelf = Number(m.Is_Self) === 1;
+        const canManage = Number(m.Can_Manage) === 1;
+        const nextRole = m.Role === 'Admin' ? 'Member' : 'Admin';
+        const nextStatus = m.Status === 'Active' ? 'Inactive' : 'Active';
+        const detailLine = m.Student_ID
+            ? `<p class="text-xs text-gray-400 font-mono">${escapeHtml(m.Student_ID)}${m.Email ? ' • ' + escapeHtml(m.Email) : ''}</p>`
+            : '<p class="text-xs text-gray-400 italic">Details private (Group Admin only)</p>';
+
+        const roleBadge = canManage
+            ? `<button onclick="updateMember('${escapeHtml(m.Student_ID)}', ${m.Group_ID}, '${nextRole}', '')" title="Click to toggle role"
+                   class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${m.Role === 'Admin' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'} hover:opacity-80">
+                   ${escapeHtml(m.Role)}
+               </button>`
+            : `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${m.Role === 'Admin' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}">${escapeHtml(m.Role)}</span>`;
+
+        const statusBadge = canManage
+            ? `<button onclick="updateMember('${escapeHtml(m.Student_ID)}', ${m.Group_ID}, '', '${nextStatus}')" title="Click to toggle status"
+                   class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${m.Status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-400'} hover:opacity-80">
+                   ${escapeHtml(m.Status)}
+               </button>`
+            : `<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${m.Status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-400'}">${escapeHtml(m.Status)}</span>`;
+
+        const actionBtn = isSelf
+            ? `<button onclick="removeOrLeaveMember('${escapeHtml(currentUser.Student_ID)}', ${m.Group_ID}, true)" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300">Leave Group</button>`
+            : (canManage
+                ? `<button onclick="removeOrLeaveMember('${escapeHtml(m.Student_ID)}', ${m.Group_ID}, false)" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300">Remove</button>`
+                : '<span class="text-xs text-gray-400">—</span>');
+
+        return `
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="px-5 py-3.5">
+                    <p class="font-medium">${escapeHtml(m.Student_Name || 'Member')} ${isSelf ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 ml-1">You</span>' : ''}</p>
+                    ${detailLine}
+                </td>
+                <td class="px-5 py-3.5 font-medium">${escapeHtml(m.Group_Name || ('Group #' + m.Group_ID))}</td>
+                <td class="px-5 py-3.5">${roleBadge}</td>
+                <td class="px-5 py-3.5">${statusBadge}</td>
+                <td class="px-5 py-3.5 text-xs text-gray-500">${escapeHtml((m.Joined_At || '').slice(0, 10))}</td>
+                <td class="px-5 py-3.5 text-right">${actionBtn}</td>
+            </tr>
+        `;
+    }).join('') || '<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No group members found</td></tr>';
+    lucide.createIcons();
+}
+
+async function openMemberModal() {
+    const [grpRes, memRes] = await Promise.all([
+        apiCall('/api/group/read.php?type=join'),
+        apiCall('/api/member/read.php?type=all')
+    ]);
+    const myId = currentUser ? currentUser.Student_ID : null;
+    const adminGroupIds = new Set([
+        ...(grpRes.data || []).filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID)),
+        ...(memRes.data || []).filter(m => Number(m.Is_Self) === 1 && m.Role === 'Admin' && m.Status === 'Active').map(m => Number(m.Group_ID))
+    ]);
+    const adminGroups = (grpRes.data || []).filter(g => adminGroupIds.has(Number(g.Group_ID)));
+    if (adminGroups.length === 0) {
+        showToast('Only group admins can add members directly', 'error');
+        return;
+    }
+    document.getElementById('mem-student-select').value = '';
+    document.getElementById('mem-group-select').innerHTML = adminGroups
+        .map(g => `<option value="${g.Group_ID}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`).join('');
+    document.getElementById('member-modal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+async function updateMember(studentId, groupId, role, status) {
+    const fd = new FormData();
+    fd.append('student_id', studentId);
+    fd.append('group_id', groupId);
+    if (role) fd.append('role', role);
+    if (status) fd.append('status', status);
+    const res = await apiCall('/api/member/update.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); loadMembers('join'); }
+    else showToast(res.message, 'error');
+}
+
+async function removeOrLeaveMember(studentId, groupId, isSelf) {
+    const msg = isSelf ? 'Are you sure you want to leave this study group?' : `Remove student ${studentId} from this study group?`;
+    if (!await customConfirm(msg)) return;
+    const fd = new FormData();
+    fd.append('student_id', studentId);
+    fd.append('group_id', groupId);
+    const res = await apiCall('/api/member/delete.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); loadMembers('join'); refreshM3TabCounts(); }
+    else showToast(res.message, 'error');
+}
+
+// ---------- SHARED RESOURCES ----------
+async function loadResources(type = 'join', filter = '') {
+    const body = document.getElementById('m3-resources-body');
+    const res = await apiCall(`/api/resource/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`);
+    if (!res.success) { showToast(res.message, 'error'); return; }
+    m3ResourcesCache = res.data;
+
+    body.innerHTML = res.data.map(r => {
+        const isFile = r.Resource_Kind === 'UPLOADED_FILE';
+        const href = isFile ? r.File_URL : r.External_URL;
+        const subtypeBadge = isFile
+            ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">File • ${escapeHtml(r.File_Type || 'FILE')}</span>`
+            : `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">Link • ${escapeHtml(r.Platform || 'Web')}</span>`;
+        return `
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                <td class="px-5 py-3.5">
+                    <p class="font-semibold text-gray-900 dark:text-white">${escapeHtml(r.Title)}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 max-w-xs truncate">${escapeHtml(r.Description || '—')}</p>
+                </td>
+                <td class="px-5 py-3.5">${subtypeBadge}</td>
+                <td class="px-5 py-3.5">
+                    ${href ? `<a href="${escapeHtml(href)}" target="_blank" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open ${isFile ? 'File' : 'Link'}</a>` : '<span class="text-gray-400 text-xs">—</span>'}
+                </td>
+                <td class="px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300">${escapeHtml(r.Shared_Groups || '—')}</td>
+                <td class="px-5 py-3.5 text-xs text-gray-500">${escapeHtml(r.Uploader_Name || 'Member')}</td>
+                <td class="px-5 py-3.5 text-right space-x-2">
+                    ${Number(r.Can_Manage) === 1
+                        ? `<button onclick="openResourceModal(${r.Resource_ID})" class="text-blue-600 hover:text-blue-800" title="Edit"><i data-lucide="edit-2" class="w-4 h-4 inline"></i></button>
+                           <button onclick="deleteResource(${r.Resource_ID})" class="text-red-600 hover:text-red-800" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
+                        : '<span class="text-xs text-gray-400">View only</span>'}
+                </td>
+            </tr>
+        `;
+    }).join('') || '<tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">No resources found</td></tr>';
+    lucide.createIcons();
+}
+
+function toggleResourceSubtypeFields() {
+    const kind = document.getElementById('res-kind').value;
+    if (kind === 'UPLOADED_FILE') {
+        document.getElementById('subtype-file-fields').classList.remove('hidden');
+        document.getElementById('subtype-link-fields').classList.add('hidden');
+    } else {
+        document.getElementById('subtype-file-fields').classList.add('hidden');
+        document.getElementById('subtype-link-fields').classList.remove('hidden');
+    }
+}
+
+async function openResourceModal(resourceId = null) {
+    const [grpRes, memRes] = await Promise.all([
+        apiCall('/api/group/read.php?type=join'),
+        apiCall('/api/member/read.php?type=all')
+    ]);
+    const myId = currentUser ? currentUser.Student_ID : null;
+    const memberGroupIds = new Set((memRes.data || []).filter(m => Number(m.Is_Self) === 1 && m.Status === 'Active').map(m => Number(m.Group_ID)));
+    const groups = (grpRes.data || []).filter(g => g.Visibility === 'Public' || (myId && g.Created_By === myId) || memberGroupIds.has(Number(g.Group_ID)));
+
+    const form = document.getElementById('resource-form');
+    form.reset();
+
+    let selectedGroupIds = [];
+    const kindSelect = document.getElementById('res-kind');
+    const fileUploadWrap = document.getElementById('res-file-upload-wrap');
+
+    if (resourceId) {
+        const r = m3ResourcesCache.find(x => Number(x.Resource_ID) === Number(resourceId));
+        if (!r) return;
+        document.getElementById('resource-modal-title').textContent = 'Edit Study Resource';
+        document.getElementById('res-id').value = r.Resource_ID;
+        document.getElementById('res-title').value = r.Title;
+        document.getElementById('res-desc').value = r.Description || '';
+        kindSelect.value = r.Resource_Kind;
+        kindSelect.disabled = true; // Disjoint subtype cannot flip once created
+        fileUploadWrap.classList.add('hidden');
+
+        if (r.Resource_Kind === 'UPLOADED_FILE') {
+            document.getElementById('res-file-url').value = r.File_URL || '';
+            document.getElementById('res-file-type').value = r.File_Type || 'PDF';
+        } else {
+            document.getElementById('res-ext-url').value = r.External_URL || '';
+            document.getElementById('res-platform').value = r.Platform || 'YouTube';
+        }
+        selectedGroupIds = (r.Group_IDs || '').split(',').map(x => Number(x)).filter(Boolean);
+    } else {
+        document.getElementById('resource-modal-title').textContent = 'Share Study Resource';
+        document.getElementById('res-id').value = '';
+        kindSelect.value = 'UPLOADED_FILE';
+        kindSelect.disabled = false;
+        fileUploadWrap.classList.remove('hidden');
+        if (groups.length > 0) selectedGroupIds = [Number(groups[0].Group_ID)];
+    }
+
+    document.getElementById('res-groups-checkboxes').innerHTML = groups.map(g => `
+        <label class="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800">
+            <input type="checkbox" name="group_ids[]" value="${g.Group_ID}" ${selectedGroupIds.includes(Number(g.Group_ID)) ? 'checked' : ''} class="rounded text-blue-600">
+            <span>${escapeHtml(g.Group_Name)} <span class="text-gray-400">(${escapeHtml(g.Course_Code)})</span></span>
+        </label>
+    `).join('') || '<p class="text-gray-400">Create a study group first.</p>';
+
+    toggleResourceSubtypeFields();
+    document.getElementById('resource-modal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+document.getElementById('resource-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const kindSelect = document.getElementById('res-kind');
+    const wasDisabled = kindSelect.disabled;
+    kindSelect.disabled = false; // ensure resource_kind is included in FormData
+    const ep = document.getElementById('res-id').value ? '/api/resource/update.php' : '/api/resource/create.php';
+    await handleFormSubmit(e, ep, () => {
+        document.getElementById('resource-modal').classList.add('hidden');
+        loadResources('join');
+        refreshM3TabCounts();
+    });
+    kindSelect.disabled = wasDisabled;
+};
+
+async function deleteResource(id) {
+    if (!await customConfirm('Delete this resource (and unlink it from all study groups)?')) return;
+    const fd = new FormData();
+    fd.append('resource_id', id);
+    const res = await apiCall('/api/resource/delete.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); loadResources('join'); refreshM3TabCounts(); }
+    else showToast(res.message, 'error');
+}
+
+populateM3GroupFilters();
+refreshM3TabCounts();
+switchM3Tab('requests');
+</script>

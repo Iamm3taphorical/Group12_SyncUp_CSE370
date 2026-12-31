@@ -1,0 +1,238 @@
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Study Session & Meeting Management</h2>
+        </div>
+        <button onclick="openSessionModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i> Schedule Session
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="flex flex-wrap items-center gap-2">
+        <button onclick="loadSessions('join')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">All Sessions</button>
+        <div class="flex items-center gap-1.5">
+            <select id="ses-group-filter" onchange="this.value ? loadSessions('nested', this.value) : loadSessions('join')" class="px-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                <option value="">All Groups</option>
+            </select>
+            <button onclick="const v = document.getElementById('ses-group-filter').value; v ? loadSessions('nested', v) : loadSessions('join')" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Filter</button>
+        </div>
+    </div>
+
+    <!-- Sessions Table -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Topic & Group</th>
+                    <th class="px-4 py-3">Date & Time</th>
+                    <th class="px-4 py-3">Duration</th>
+                    <th class="px-4 py-3">Platform & Meeting Link</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="m4-sessions-body" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ==================== MODAL: SCHEDULE / EDIT SESSION ==================== -->
+<div id="session-modal" class="fixed inset-0 bg-gray-900/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+            <h3 id="session-modal-title" class="text-lg font-semibold">Schedule Study Session</h3>
+            <button onclick="document.getElementById('session-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="session-form" class="p-6 space-y-4">
+            <input type="hidden" id="ses-id" name="session_id">
+            <div>
+                <label class="block text-xs font-medium mb-1">Study Group</label>
+                <select id="ses-group" name="group_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium mb-1">Topic</label>
+                <input type="text" id="ses-topic" name="topic" required placeholder="e.g. SQL Joins & Normalization Review" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium mb-1">Date</label>
+                    <input type="date" id="ses-date" name="date" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Start Time</label>
+                    <input type="time" id="ses-time" name="start_time" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Duration (mins)</label>
+                    <input type="number" min="10" id="ses-duration" name="duration" required value="60" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium mb-1">Platform</label>
+                    <select id="ses-platform" name="platform" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                        <option value="Google Meet">Google Meet</option>
+                        <option value="Zoom">Zoom</option>
+                        <option value="Discord">Discord</option>
+                        <option value="MS Teams">MS Teams</option>
+                        <option value="In-Person">In-Person</option>
+                    </select>
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-xs font-medium mb-1">Meeting Link</label>
+                    <input type="url" id="ses-link" name="meeting_link" placeholder="https://meet.google.com/..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                </div>
+            </div>
+            <div id="ses-status-wrap" class="hidden">
+                <label class="block text-xs font-medium mb-1">Status</label>
+                <select id="ses-status" name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('session-modal').classList.add('hidden')" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Save Session</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+var m4SessionsCache = [];
+
+async function populateSessionGroupFilter() {
+    const grpRes = await apiCall('/api/group/read.php?type=join');
+    const select = document.getElementById('ses-group-filter');
+    if (!select) return;
+    const prev = select.value;
+    select.innerHTML = '<option value="">All Groups</option>' + (grpRes.data || []).map(g =>
+        `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
+    ).join('');
+    select.value = prev;
+}
+
+async function loadSessions(type = 'join', filter = '') {
+    const body = document.getElementById('m4-sessions-body');
+    const [res, grpRes, memRes] = await Promise.all([
+        apiCall(`/api/session/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`),
+        apiCall('/api/group/read.php?type=all'),
+        apiCall('/api/member/read.php?type=all')
+    ]);
+    if (!res.success) { showToast(res.message, 'error'); return; }
+    m4SessionsCache = res.data;
+
+    const myId = currentUser ? currentUser.Student_ID : null;
+    const creatorGroupIds = new Set(
+        (grpRes.data || []).filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID))
+    );
+    const adminGroupIds = new Set(
+        (memRes.data || []).filter(m => myId && m.Student_ID === myId && m.Role === 'Admin' && m.Status === 'Active').map(m => Number(m.Group_ID))
+    );
+
+    body.innerHTML = res.data.map(s => {
+        const gid = Number(s.Group_ID);
+        const canManage = creatorGroupIds.has(gid) || adminGroupIds.has(gid);
+        const badge = s.Status === 'Scheduled'
+            ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+            : (s.Status === 'Completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300');
+        const actionControls = canManage
+            ? `<button onclick="openSessionModal(${s.Session_ID})" class="text-blue-600 hover:text-blue-800 p-1" title="Edit"><i data-lucide="edit-2" class="w-4 h-4 inline"></i></button>
+               ${s.Status === 'Scheduled'
+                   ? `<button onclick="changeSessionStatus(${s.Session_ID}, 'Cancelled')" class="px-2 py-1 text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300 rounded-lg">Cancel</button>`
+                   : `<button onclick="changeSessionStatus(${s.Session_ID}, 'Scheduled')" class="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 rounded-lg">Restore</button>`
+               }
+               <button onclick="deleteSession(${s.Session_ID})" class="text-red-600 hover:text-red-800 p-1" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
+            : '<span class="text-xs text-gray-400">Admin only</span>';
+
+        return `
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40 ${s.Status === 'Cancelled' ? 'opacity-65' : ''}">
+                <td class="px-4 py-3.5">
+                    <p class="font-semibold text-gray-900 dark:text-white ${s.Status === 'Cancelled' ? 'line-through' : ''}">${escapeHtml(s.Topic)}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">${escapeHtml(s.Group_Name || ('Group #' + s.Group_ID))}${s.Course_Code ? ' (' + escapeHtml(s.Course_Code) + ')' : ''}${s.Scheduled_By ? ' • by ' + escapeHtml(s.Scheduled_By) : ''}</p>
+                </td>
+                <td class="px-4 py-3.5 text-xs whitespace-nowrap">
+                    <div class="font-medium text-gray-800 dark:text-gray-200">${formatSessionDateTime(s.Date, s.Start_Time)}</div>
+                </td>
+                <td class="px-4 py-3.5 text-xs whitespace-nowrap">${s.Duration} mins</td>
+                <td class="px-4 py-3.5 text-xs whitespace-nowrap">
+                    <div class="font-medium">${escapeHtml(s.Platform || 'Google Meet')}</div>
+                    ${s.Meeting_Link ? `<a href="${escapeHtml(s.Meeting_Link)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">Join link <i data-lucide="external-link" class="w-3 h-3"></i></a>` : '<span class="text-gray-400">No link</span>'}
+                </td>
+                <td class="px-4 py-3.5"><span class="px-2.5 py-0.5 text-xs font-semibold rounded-full ${badge}">${escapeHtml(s.Status)}</span></td>
+                <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                    ${actionControls}
+                </td>
+            </tr>
+        `;
+    }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No study sessions found</td></tr>';
+    lucide.createIcons();
+}
+
+async function openSessionModal(sessionId = null) {
+    const grpRes = await apiCall('/api/group/read.php?type=join');
+    document.getElementById('ses-group').innerHTML = (grpRes.data || [])
+        .map(g => `<option value="${g.Group_ID}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`).join('');
+
+    const form = document.getElementById('session-form');
+    form.reset();
+    const statusWrap = document.getElementById('ses-status-wrap');
+
+    if (sessionId) {
+        const s = m4SessionsCache.find(x => Number(x.Session_ID) === Number(sessionId));
+        if (!s) return;
+        document.getElementById('session-modal-title').textContent = 'Edit Study Session';
+        document.getElementById('ses-id').value = s.Session_ID;
+        document.getElementById('ses-group').value = s.Group_ID;
+        document.getElementById('ses-topic').value = s.Topic;
+        document.getElementById('ses-date').value = s.Date;
+        document.getElementById('ses-time').value = (s.Start_Time || '').slice(0, 5);
+        document.getElementById('ses-duration').value = s.Duration;
+        document.getElementById('ses-platform').value = s.Platform || 'Google Meet';
+        document.getElementById('ses-link').value = s.Meeting_Link || '';
+        document.getElementById('ses-status').value = s.Status || 'Scheduled';
+        statusWrap.classList.remove('hidden');
+    } else {
+        document.getElementById('session-modal-title').textContent = 'Schedule Study Session';
+        document.getElementById('ses-id').value = '';
+        document.getElementById('ses-duration').value = 60;
+        statusWrap.classList.add('hidden');
+    }
+    document.getElementById('session-modal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+document.getElementById('session-form').onsubmit = async (e) => {
+    const ep = document.getElementById('ses-id').value ? '/api/session/update.php' : '/api/session/create.php';
+    await handleFormSubmit(e, ep, () => {
+        document.getElementById('session-modal').classList.add('hidden');
+        populateSessionGroupFilter();
+loadSessions('join');
+    });
+};
+
+async function changeSessionStatus(id, status) {
+    const fd = new FormData();
+    fd.append('session_id', id);
+    fd.append('status', status);
+    const res = await apiCall('/api/session/update.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); populateSessionGroupFilter();
+loadSessions('join'); }
+    else showToast(res.message, 'error');
+}
+
+async function deleteSession(id) {
+    if (!await customConfirm('Permanently delete this study session?')) return;
+    const fd = new FormData();
+    fd.append('session_id', id);
+    const res = await apiCall('/api/session/delete.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); populateSessionGroupFilter();
+loadSessions('join'); }
+    else showToast(res.message, 'error');
+}
+
+populateSessionGroupFilter();
+loadSessions('join');
+</script>

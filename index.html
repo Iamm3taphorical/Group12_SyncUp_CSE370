@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncUP | Study Group Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' }</script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,80,1,600..700;1,9..144,80,1,600..700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Fraunces', Georgia, serif; font-variation-settings: "SOFT" 80, "WONK" 1; }
+        .hero-dot-grid {
+            background-image: radial-gradient(rgba(37, 99, 235, 0.14) 1px, transparent 1px);
+            background-size: 24px 24px;
+            mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, #000 35%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, #000 35%, transparent 100%);
+        }
+        .dark .hero-dot-grid {
+            background-image: radial-gradient(rgba(96, 165, 250, 0.14) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-b from-blue-50/85 via-indigo-50/35 to-white dark:from-gray-800/70 dark:via-gray-900 dark:to-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-200">
+    <!-- Navbar -->
+    <nav class="relative z-10 flex-shrink-0 bg-transparent">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-2.5">
+                <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-sm shadow-blue-600/20">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight">SyncUP</span>
+            </a>
+            <a href="dashboard.html" class="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors px-2 py-1">
+                Log In
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <main class="relative flex-1 flex items-center justify-center overflow-hidden px-4">
+        <div class="pointer-events-none absolute inset-0 hero-dot-grid"></div>
+        <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[38rem] h-[20rem] rounded-full bg-blue-200/35 dark:bg-blue-900/20 blur-3xl"></div>
+
+        <div class="relative max-w-3xl mx-auto text-center py-6">
+            <h1 class="font-display text-4xl sm:text-6xl font-bold tracking-[-0.025em] text-gray-900 dark:text-white leading-[1.1]">
+                <span class="text-blue-600 dark:text-blue-400">Study Group</span> Management
+            </h1>
+            <p class="mt-5 text-lg sm:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                Team up with classmates in your courses, share notes and helpful links, and schedule study sessions together.
+            </p>
+            <div class="mt-8 flex flex-col items-center">
+                <a href="dashboard.html#register" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/25 hover:-translate-y-0.5 transition-all duration-200">
+                    Create Student Account <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
+                <p class="mt-3.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                    Register or sign in with your university Student ID.
+                </p>
+            </div>
+
+            <!-- Lightweight Feature Strip -->
+            <div class="mt-8 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-gray-800/70 backdrop-blur-sm border border-slate-200/80 dark:border-gray-700/80 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-sm">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
+                    Course-Matched Groups
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-gray-800/70 backdrop-blur-sm border border-slate-200/80 dark:border-gray-700/80 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-sm">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
+                    Shared Notes &amp; Links
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-gray-800/70 backdrop-blur-sm border border-slate-200/80 dark:border-gray-700/80 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-sm">
+                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
+                    Scheduled Study Sessions
+                </span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="relative z-10 flex-shrink-0 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        SyncUP • Study together, stay on track
+    </footer>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

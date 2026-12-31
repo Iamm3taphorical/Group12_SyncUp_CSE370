@@ -1,0 +1,266 @@
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Study Group Management</h2>
+        </div>
+        <button onclick="openGroupModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> Create Study Group
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="flex flex-wrap items-center gap-2">
+        <button onclick="loadGroups('join')" class="px-3.5 py-2 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">All Groups</button>
+        <div class="flex items-center gap-1.5">
+            <select id="group-course-filter" onchange="this.value ? loadGroups('nested', this.value) : loadGroups('join')" class="px-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                <option value="">All Courses</option>
+            </select>
+            <button onclick="const v = document.getElementById('group-course-filter').value; v ? loadGroups('nested', v) : loadGroups('join')" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Filter</button>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-gray-50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Group Name & Description</th>
+                    <th class="px-4 py-3">Course</th>
+                    <th class="px-4 py-3">Visibility</th>
+                    <th class="px-4 py-3">Creator</th>
+                    <th class="px-4 py-3">Stats</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="m2-groups-body" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create / Edit Group Modal -->
+<div id="group-modal" class="fixed inset-0 bg-gray-900/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+            <h3 id="group-modal-title" class="text-lg font-semibold">Create Study Group</h3>
+            <button onclick="document.getElementById('group-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="group-form" class="p-6 space-y-4">
+            <input type="hidden" id="grp-id" name="group_id">
+            <div>
+                <label class="block text-xs font-medium mb-1">Group Name</label>
+                <input type="text" id="grp-name" name="group_name" required placeholder="e.g. DB Warriors" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium mb-1">Description</label>
+                <textarea id="grp-desc" name="description" rows="2" placeholder="Study goals, schedule focus..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium mb-1">Course</label>
+                    <select id="grp-course" name="course_id" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Visibility</label>
+                    <select id="grp-vis" name="visibility" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm">
+                        <option value="Public">Public</option>
+                        <option value="Private">Private</option>
+                    </select>
+                </div>
+            </div>
+            <div id="grp-creator-wrap">
+                <label class="block text-xs font-medium mb-1">Creator / Initial Group Admin</label>
+                <select id="grp-creator" name="created_by" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm"></select>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('group-modal').classList.add('hidden')" class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Save Group</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+var m2GroupsCache = [];
+
+async function populateGroupCourseFilter() {
+    const crsRes = await apiCall('/api/course/read.php?type=all');
+    const select = document.getElementById('group-course-filter');
+    if (!select) return;
+    const prev = select.value;
+    select.innerHTML = '<option value="">All Courses</option>' + (crsRes.data || []).map(c =>
+        `<option value="${escapeHtml(c.Course_Code)}">${escapeHtml(c.Course_Code)} — ${escapeHtml(c.Course_Name)}</option>`
+    ).join('');
+    select.value = prev;
+}
+
+async function loadGroups(type = 'join', filter = '') {
+    const body = document.getElementById('m2-groups-body');
+    const [res, memRes, reqRes] = await Promise.all([
+        apiCall(`/api/group/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`),
+        apiCall('/api/member/read.php?type=all'),
+        apiCall('/api/joinRequest/read.php?scope=own')
+    ]);
+    if (!res.success) { showToast(res.message, 'error'); return; }
+    m2GroupsCache = res.data;
+
+    const myId = currentUser ? currentUser.Student_ID : null;
+    const joinedGroupIds = new Set(
+        (memRes.data || [])
+            .filter(m => myId && m.Student_ID === myId && m.Status === 'Active')
+            .map(m => Number(m.Group_ID))
+    );
+    const adminGroupIds = new Set(
+        (memRes.data || [])
+            .filter(m => myId && m.Student_ID === myId && m.Role === 'Admin' && m.Status === 'Active')
+            .map(m => Number(m.Group_ID))
+    );
+    const pendingGroupIds = new Set(
+        (reqRes.data || [])
+            .filter(r => myId && r.Student_ID === myId && r.Status === 'Pending')
+            .map(r => Number(r.Group_ID))
+    );
+
+    body.innerHTML = res.data.map(g => {
+        const gid = Number(g.Group_ID);
+        const isJoined = joinedGroupIds.has(gid);
+        const isAdmin = adminGroupIds.has(gid) || (myId && g.Created_By === myId);
+        const isPending = pendingGroupIds.has(gid);
+        const isPublic = g.Visibility === 'Public';
+
+        let joinControl = '';
+        if (!isJoined) {
+            if (isPublic) {
+                joinControl = `<button onclick="joinPublicGroup(${gid})" class="px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50 rounded-lg transition-colors whitespace-nowrap">Join Group</button>`;
+            } else if (isPending) {
+                joinControl = '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 whitespace-nowrap">Requested</span>';
+            } else {
+                joinControl = `<button onclick="requestToJoinGroup(${gid})" class="px-2.5 py-1 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50 rounded-lg transition-colors whitespace-nowrap">Request to Join</button>`;
+            }
+        }
+
+        const adminControls = isAdmin
+            ? `<button onclick="openGroupModal(${g.Group_ID})" class="text-blue-600 hover:text-blue-800 p-1" title="Edit Group"><i data-lucide="edit-2" class="w-4 h-4 inline"></i></button>
+               <button onclick="deleteGroup(${g.Group_ID})" class="text-red-600 hover:text-red-800 p-1" title="Delete Group"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
+            : '';
+
+        return `
+        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+            <td class="px-4 py-3.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <p class="font-semibold text-gray-900 dark:text-white">${escapeHtml(g.Group_Name)}</p>
+                    ${isJoined ? '<span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">Joined</span>' : ''}
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400 max-w-xs truncate">${escapeHtml(g.Description || 'No description')}</p>
+            </td>
+            <td class="px-4 py-3.5">
+                <span class="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">${escapeHtml(g.Course_Code || ('Course #' + g.Course_ID))}</span>
+                ${g.Course_Name ? `<div class="text-xs text-gray-500">${escapeHtml(g.Course_Name)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3.5">
+                <span class="px-2 py-0.5 text-xs rounded-full font-medium ${g.Visibility === 'Public' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'}">${escapeHtml(g.Visibility)}</span>
+            </td>
+            <td class="px-4 py-3.5 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                ${escapeHtml(g.Creator_Name || g.Created_By)}
+            </td>
+            <td class="px-4 py-3.5 text-xs text-gray-500 whitespace-nowrap">
+                ${g.Member_Count !== undefined ? `${g.Member_Count} members • ${g.Resource_Count} resources` : escapeHtml((g.Created_At || '').slice(0, 10))}
+            </td>
+            <td class="px-4 py-3.5 text-right">
+                <div class="inline-flex items-center justify-end gap-2">
+                    ${joinControl}
+                    ${adminControls}
+                    ${!joinControl && !adminControls ? '<span class="text-xs text-gray-400">Member</span>' : ''}
+                </div>
+            </td>
+        </tr>
+    `;
+    }).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No study groups found</td></tr>';
+    lucide.createIcons();
+}
+
+async function joinPublicGroup(groupId) {
+    if (!currentUser) { showToast('Please sign in first', 'error'); return; }
+    const fd = new FormData();
+    fd.append('student_id', currentUser.Student_ID);
+    fd.append('group_id', groupId);
+    fd.append('role', 'Member');
+    fd.append('status', 'Active');
+    const res = await apiCall('/api/member/create.php', { method: 'POST', body: fd });
+    if (res.success) {
+        showToast(res.message || 'Joined study group', 'success');
+        const filterVal = document.getElementById('group-course-filter')?.value || '';
+        loadGroups(filterVal ? 'nested' : 'join', filterVal);
+    } else {
+        showToast(res.message || 'Unable to join group', 'error');
+    }
+}
+
+async function requestToJoinGroup(groupId) {
+    if (!currentUser) { showToast('Please sign in first', 'error'); return; }
+    const fd = new FormData();
+    fd.append('student_id', currentUser.Student_ID);
+    fd.append('group_id', groupId);
+    const res = await apiCall('/api/joinRequest/create.php', { method: 'POST', body: fd });
+    if (res.success) {
+        showToast(res.message || 'Join request sent', 'success');
+        const filterVal = document.getElementById('group-course-filter')?.value || '';
+        loadGroups(filterVal ? 'nested' : 'join', filterVal);
+    } else {
+        showToast(res.message || 'Unable to send request', 'error');
+    }
+}
+
+async function openGroupModal(groupId = null) {
+    const crsRes = await apiCall('/api/course/read.php?type=all');
+    document.getElementById('grp-course').innerHTML = (crsRes.data || [])
+        .map(c => `<option value="${c.Course_ID}">${escapeHtml(c.Course_Code)} — ${escapeHtml(c.Course_Name)}</option>`).join('');
+    document.getElementById('grp-creator').innerHTML = currentUser
+        ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
+        : '';
+
+    const form = document.getElementById('group-form');
+    form.reset();
+    const creatorWrap = document.getElementById('grp-creator-wrap');
+
+    if (groupId) {
+        const g = m2GroupsCache.find(x => Number(x.Group_ID) === Number(groupId));
+        if (!g) return;
+        document.getElementById('group-modal-title').textContent = 'Edit Study Group';
+        document.getElementById('grp-id').value = g.Group_ID;
+        document.getElementById('grp-name').value = g.Group_Name;
+        document.getElementById('grp-desc').value = g.Description || '';
+        document.getElementById('grp-course').value = g.Course_ID;
+        document.getElementById('grp-vis').value = g.Visibility;
+        creatorWrap.classList.add('hidden');
+    } else {
+        document.getElementById('group-modal-title').textContent = 'Create Study Group';
+        document.getElementById('grp-id').value = '';
+        if (currentUser) document.getElementById('grp-creator').value = currentUser.Student_ID;
+        creatorWrap.classList.remove('hidden');
+    }
+    document.getElementById('group-modal').classList.remove('hidden');
+    lucide.createIcons();
+}
+
+document.getElementById('group-form').onsubmit = async (e) => {
+    const ep = document.getElementById('grp-id').value ? '/api/group/update.php' : '/api/group/create.php';
+    await handleFormSubmit(e, ep, () => {
+        document.getElementById('group-modal').classList.add('hidden');
+        populateGroupCourseFilter();
+loadGroups('join');
+    });
+};
+
+async function deleteGroup(id) {
+    if (!await customConfirm('Delete this study group? Memberships, join requests, and sessions for this group will also be removed.')) return;
+    const fd = new FormData();
+    fd.append('group_id', id);
+    const res = await apiCall('/api/group/delete.php', { method: 'POST', body: fd });
+    if (res.success) { showToast(res.message, 'success'); populateGroupCourseFilter();
+loadGroups('join'); }
+    else showToast(res.message, 'error');
+}
+
+populateGroupCourseFilter();
+loadGroups('join');
+</script>
