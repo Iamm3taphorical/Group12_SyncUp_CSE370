@@ -2,6 +2,7 @@
 // api/auth/session.php
 session_start();
 require_once '../../config/db.php';
+require_once '../../config/auth_helper.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['student_id'])) {
@@ -24,6 +25,9 @@ try {
         exit;
     }
 
+    $isSysAdmin = isSystemAdmin($user['Student_ID']);
+    $_SESSION['is_system_admin'] = $isSysAdmin;
+
     echo json_encode([
         'success' => true,
         'user' => [
@@ -32,7 +36,8 @@ try {
             'LName' => $user['LName'],
             'Full_Name' => trim($user['FName'] . ' ' . $user['LName']),
             'Email' => $user['Email'],
-            'Phone' => $user['Phone']
+            'Phone' => $user['Phone'],
+            'Is_System_Admin' => $isSysAdmin
         ]
     ]);
 } catch (PDOException $e) {

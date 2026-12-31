@@ -124,6 +124,7 @@ async function loadSessions(type = 'join', filter = '') {
     if (!res.success) { showToast(res.message, 'error'); return; }
     m4SessionsCache = res.data;
 
+    const sysAdmin = isSystemAdmin();
     const myId = currentUser ? currentUser.Student_ID : null;
     const creatorGroupIds = new Set(
         (grpRes.data || []).filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID))
@@ -134,14 +135,15 @@ async function loadSessions(type = 'join', filter = '') {
 
     body.innerHTML = res.data.map(s => {
         const gid = Number(s.Group_ID);
-        const canManage = creatorGroupIds.has(gid) || adminGroupIds.has(gid);
+        const canManage = sysAdmin || Number(s.Can_Manage) === 1 || creatorGroupIds.has(gid) || adminGroupIds.has(gid);
         const badge = s.Status === 'Scheduled'
             ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
             : (s.Status === 'Completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300');
         const actionControls = canManage
             ? `<button onclick="openSessionModal(${s.Session_ID})" class="text-blue-600 hover:text-blue-800 p-1" title="Edit"><i data-lucide="edit-2" class="w-4 h-4 inline"></i></button>
                ${s.Status === 'Scheduled'
-                   ? `<button onclick="changeSessionStatus(${s.Session_ID}, 'Cancelled')" class="px-2 py-1 text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300 rounded-lg">Cancel</button>`
+                   ? `<button onclick="changeSessionStatus(${s.Session_ID}, 'Completed')" class="px-2 py-1 text-xs font-medium bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 rounded-lg">Complete</button>
+                      <button onclick="changeSessionStatus(${s.Session_ID}, 'Cancelled')" class="px-2 py-1 text-xs font-medium bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300 rounded-lg">Cancel</button>`
                    : `<button onclick="changeSessionStatus(${s.Session_ID}, 'Scheduled')" class="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 rounded-lg">Restore</button>`
                }
                <button onclick="deleteSession(${s.Session_ID})" class="text-red-600 hover:text-red-800 p-1" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`

@@ -1,6 +1,10 @@
 <?php
 // config/auth_helper.php — Shared session and role authorization helpers
 
+function isSystemAdmin(?string $studentId): bool {
+    return strcasecmp(trim((string) $studentId), 'admin') === 0;
+}
+
 function requireAuthenticatedStudent(): string {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
@@ -14,6 +18,9 @@ function requireAuthenticatedStudent(): string {
 }
 
 function isGroupOrSystemAdmin(PDO $pdo, string $studentId, int $groupId): bool {
+    if (isSystemAdmin($studentId)) {
+        return true;
+    }
     if (!$studentId || $groupId <= 0) {
         return false;
     }
@@ -38,6 +45,9 @@ function isGroupOrSystemAdmin(PDO $pdo, string $studentId, int $groupId): bool {
 }
 
 function canManageResource(PDO $pdo, string $studentId, int $resourceId): bool {
+    if (isSystemAdmin($studentId)) {
+        return true;
+    }
     if (!$studentId || $resourceId <= 0) {
         return false;
     }

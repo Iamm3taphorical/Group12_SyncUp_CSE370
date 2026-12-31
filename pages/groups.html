@@ -120,15 +120,16 @@ async function loadGroups(type = 'join', filter = '') {
             .map(r => Number(r.Group_ID))
     );
 
+    const sysAdmin = isSystemAdmin();
     body.innerHTML = res.data.map(g => {
         const gid = Number(g.Group_ID);
         const isJoined = joinedGroupIds.has(gid);
-        const isAdmin = adminGroupIds.has(gid) || (myId && g.Created_By === myId);
+        const isAdmin = sysAdmin || Number(g.Can_Manage) === 1 || Number(g.Is_Admin) === 1 || adminGroupIds.has(gid) || (myId && g.Created_By === myId);
         const isPending = pendingGroupIds.has(gid);
         const isPublic = g.Visibility === 'Public';
 
         let joinControl = '';
-        if (!isJoined) {
+        if (!isJoined && !sysAdmin) {
             if (isPublic) {
                 joinControl = `<button onclick="joinPublicGroup(${gid})" class="px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50 rounded-lg transition-colors whitespace-nowrap">Join Group</button>`;
             } else if (isPending) {
@@ -211,12 +212,20 @@ async function requestToJoinGroup(groupId) {
 }
 
 async function openGroupModal(groupId = null) {
-    const crsRes = await apiCall('/api/course/read.php?type=all');
+    const sysAdmin = isSystemAdmin();
+    const reqs = [apiCall('/api/course/read.php?type=all')];
+    if (sysAdmin) reqs.push(apiCall('/api/student/read.php?type=all'));
+    const [crsRes, stuRes] = await Promise.all(reqs);
     document.getElementById('grp-course').innerHTML = (crsRes.data || [])
         .map(c => `<option value="${c.Course_ID}">${escapeHtml(c.Course_Code)} — ${escapeHtml(c.Course_Name)}</option>`).join('');
-    document.getElementById('grp-creator').innerHTML = currentUser
-        ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
-        : '';
+    if (sysAdmin && stuRes && stuRes.data) {
+        document.getElementById('grp-creator').innerHTML = stuRes.data
+            .map(s => `<option value="${escapeHtml(s.Student_ID)}" ${currentUser && s.Student_ID === currentUser.Student_ID ? 'selected' : ''}>${escapeHtml(s.Student_ID)} — ${escapeHtml(s.Full_Name)}</option>`).join('');
+    } else {
+        document.getElementById('grp-creator').innerHTML = currentUser
+            ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
+            : '';
+    }
 
     const form = document.getElementById('group-form');
     form.reset();

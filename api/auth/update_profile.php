@@ -2,6 +2,7 @@
 // api/auth/update_profile.php
 session_start();
 require_once '../../config/db.php';
+require_once '../../config/auth_helper.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -39,10 +40,12 @@ try {
         $stmt->execute([$fname, $lname, $email, $phone ?: null, $student_id]);
     }
 
+    $isSysAdmin = isSystemAdmin($student_id);
     $_SESSION['fname'] = $fname;
     $_SESSION['lname'] = $lname;
     $_SESSION['email'] = $email;
     $_SESSION['phone'] = $phone ?: null;
+    $_SESSION['is_system_admin'] = $isSysAdmin;
 
     echo json_encode([
         'success' => true,
@@ -53,7 +56,8 @@ try {
             'LName' => $lname,
             'Full_Name' => trim($fname . ' ' . $lname),
             'Email' => $email,
-            'Phone' => $phone ?: null
+            'Phone' => $phone ?: null,
+            'Is_System_Admin' => $isSysAdmin
         ]
     ]);
 } catch (PDOException $e) {

@@ -5,16 +5,26 @@ require_once '../../config/auth_helper.php';
 header('Content-Type: application/json');
 
 $actor_id = requireAuthenticatedStudent();
+$is_sys_admin = isSystemAdmin($actor_id) ? 1 : 0;
 $type = $_GET['type'] ?? 'all';
 $filter = trim($_GET['filter'] ?? '');
 
 try {
     $identityCols =
-        "CASE WHEN s.Student_ID = ? THEN s.Student_ID ELSE NULL END AS Student_ID,
+        "CASE WHEN (? = 1 OR s.Student_ID = ?) THEN s.Student_ID ELSE NULL END AS Student_ID,
          CASE WHEN s.Student_ID = ? THEN 1 ELSE 0 END AS Is_Self,
+         CASE WHEN (? = 1 OR s.Student_ID = ?) THEN 1 ELSE 0 END AS Can_Manage,
          s.FName, s.LName, CONCAT(s.FName, ' ', s.LName) AS Full_Name,
-         CASE WHEN s.Student_ID = ? THEN s.Email ELSE NULL END AS Email,
-         CASE WHEN s.Student_ID = ? THEN s.Phone ELSE NULL END AS Phone";
+         CASE WHEN (? = 1 OR s.Student_ID = ?) THEN s.Email ELSE NULL END AS Email,
+         CASE WHEN (? = 1 OR s.Student_ID = ?) THEN s.Phone ELSE NULL END AS Phone";
+
+    $idParams = [
+        $is_sys_admin, $actor_id, // Student_ID
+        $actor_id,                // Is_Self
+        $is_sys_admin, $actor_id, // Can_Manage
+        $is_sys_admin, $actor_id, // Email
+        $is_sys_admin, $actor_id  // Phone
+    ];
 
     if ($type === 'join') {
         $stmt = $pdo->prepare(
@@ -28,7 +38,7 @@ try {
              GROUP BY s.Student_ID
              ORDER BY Is_Self DESC, s.FName, s.LName"
         );
-        $stmt->execute([$actor_id, $actor_id, $actor_id, $actor_id]);
+        $stmt->execute($idParams);
         $data = $stmt->fetchAll();
     } elseif ($type === 'nested') {
         $course_code = $filter ?: 'CSE370';
@@ -47,7 +57,7 @@ try {
              GROUP BY s.Student_ID
              ORDER BY Is_Self DESC, s.FName, s.LName"
         );
-        $stmt->execute([$actor_id, $actor_id, $actor_id, $actor_id, $course_code]);
+        $stmt->execute(array_merge($idParams, [$course_code]));
         $data = $stmt->fetchAll();
     } else {
         $stmt = $pdo->prepare(
@@ -55,7 +65,7 @@ try {
              FROM STUDENT s
              ORDER BY Is_Self DESC, s.FName, s.LName"
         );
-        $stmt->execute([$actor_id, $actor_id, $actor_id, $actor_id]);
+        $stmt->execute($idParams);
         $data = $stmt->fetchAll();
     }
 

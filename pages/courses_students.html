@@ -23,6 +23,9 @@
                     <button onclick="const v = document.getElementById('student-course-filter').value; v ? loadStudents('nested', v) : loadStudents('join')" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Filter</button>
                 </div>
             </div>
+            <button id="m1-add-student-btn" onclick="openStudentModal()" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Add Student
+            </button>
         </div>
 
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-x-auto">
@@ -214,15 +217,26 @@ var m1StudentsCache = [];
 var m1CoursesCache = [];
 
 async function populateM1FilterDropdowns() {
-    const crsRes = await apiCall('/api/course/read.php?type=all');
+    const sysAdmin = isSystemAdmin();
+    const addStuBtn = document.getElementById('m1-add-student-btn');
+    if (addStuBtn) addStuBtn.classList.toggle('hidden', !sysAdmin);
+
+    const reqs = [apiCall('/api/course/read.php?type=all')];
+    if (sysAdmin) reqs.push(apiCall('/api/student/read.php?type=all'));
+    const [crsRes, stuRes] = await Promise.all(reqs);
     const courses = crsRes.data || [];
 
     const courseOpts = '<option value="">All Courses</option>' + courses.map(c =>
         `<option value="${escapeHtml(c.Course_Code)}">${escapeHtml(c.Course_Code)} — ${escapeHtml(c.Course_Name)}</option>`
     ).join('');
-    const studentOpts = '<option value="">All Courses</option>' + (currentUser
-        ? `<option value="${escapeHtml(currentUser.Student_ID)}">My Enrolled Courses</option>`
-        : '');
+    let studentOpts = '<option value="">All Students</option>';
+    if (sysAdmin && stuRes && stuRes.data) {
+        studentOpts += stuRes.data.map(s =>
+            `<option value="${escapeHtml(s.Student_ID)}">${escapeHtml(s.Student_ID)} — ${escapeHtml(s.Full_Name)}</option>`
+        ).join('');
+    } else if (currentUser) {
+        studentOpts = `<option value="">All Courses</option><option value="${escapeHtml(currentUser.Student_ID)}">My Enrolled Courses</option>`;
+    }
 
     const scf = document.getElementById('student-course-filter');
     const ecf = document.getElementById('enroll-course-filter');
@@ -255,28 +269,36 @@ async function loadStudents(type = 'join', filter = '') {
     const res = await apiCall(`/api/student/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`);
     if (!res.success) { showToast(res.message, 'error'); return; }
     m1StudentsCache = res.data;
+    const sysAdmin = isSystemAdmin();
     body.innerHTML = res.data.map(s => {
         const isSelf = Number(s.Is_Self) === 1;
+        const canManage = sysAdmin || Number(s.Can_Manage) === 1 || isSelf;
+        const isAdminRow = String(s.Student_ID || '').toLowerCase() === 'admin';
         const groupCount = Number(s.Group_Count || 0);
         const groupBadge = groupCount > 0
             ? `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">${groupCount} ${groupCount === 1 ? 'group' : 'groups'}</span>`
             : '<span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">No group yet</span>';
         const privateTag = '<span class="text-xs text-gray-400 italic">Private</span>';
+        const editBtn = canManage && s.Student_ID
+            ? `<button onclick="openStudentModal('${escapeHtml(s.Student_ID)}')" class="text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 text-xs font-medium" title="Edit Student"><i data-lucide="edit-2" class="w-4 h-4 inline"></i> Edit</button>`
+            : '';
+        const deleteBtn = (sysAdmin || Number(s.Can_Manage) === 1) && s.Student_ID && !isAdminRow && !isSelf
+            ? `<button onclick="deleteStudent('${escapeHtml(s.Student_ID)}')" class="text-red-600 hover:text-red-800 p-1" title="Delete Student"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
+            : '';
         return `
         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
-            <td class="px-5 py-3.5 font-mono text-xs font-semibold">${isSelf && s.Student_ID ? escapeHtml(s.Student_ID) : privateTag}</td>
+            <td class="px-5 py-3.5 font-mono text-xs font-semibold">${canManage && s.Student_ID ? escapeHtml(s.Student_ID) : privateTag}</td>
             <td class="px-5 py-3.5 font-medium">
                 ${escapeHtml(s.Full_Name)}
                 ${isSelf ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 ml-1">You</span>' : ''}
+                ${isAdminRow ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 ml-1">System Admin</span>' : ''}
             </td>
-            <td class="px-5 py-3.5 text-gray-500 dark:text-gray-400">${isSelf && s.Email ? escapeHtml(s.Email) : privateTag}</td>
-            <td class="px-5 py-3.5 text-gray-500 dark:text-gray-400">${isSelf ? escapeHtml(s.Phone || '—') : privateTag}</td>
+            <td class="px-5 py-3.5 text-gray-500 dark:text-gray-400">${canManage && s.Email ? escapeHtml(s.Email) : privateTag}</td>
+            <td class="px-5 py-3.5 text-gray-500 dark:text-gray-400">${canManage ? escapeHtml(s.Phone || '—') : privateTag}</td>
             <td class="px-5 py-3.5 text-xs">${s.Enrolled_Courses ? `<span class="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">${escapeHtml(s.Enrolled_Courses)}</span>` : '<span class="text-gray-400">Not enrolled yet</span>'}</td>
             <td class="px-5 py-3.5 text-xs">${groupBadge}</td>
             <td class="px-5 py-3.5 text-right space-x-2">
-                ${isSelf
-                    ? `<button onclick="openStudentModal('${escapeHtml(s.Student_ID)}')" class="text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 text-xs font-medium" title="Edit My Profile"><i data-lucide="edit-2" class="w-4 h-4 inline"></i> Edit</button>`
-                    : '<span class="text-xs text-gray-400">—</span>'}
+                ${editBtn || deleteBtn ? `${editBtn}${deleteBtn}` : '<span class="text-xs text-gray-400">—</span>'}
             </td>
         </tr>
     `;
@@ -298,9 +320,9 @@ function openStudentModal(studentId = null) {
         document.getElementById('stu-mode').value = 'update';
         idInput.value = stu.Student_ID;
         idInput.readOnly = true;
-        document.getElementById('stu-fname').value = stu.FName;
-        document.getElementById('stu-lname').value = stu.LName;
-        document.getElementById('stu-email').value = stu.Email;
+        document.getElementById('stu-fname').value = stu.FName || '';
+        document.getElementById('stu-lname').value = stu.LName || '';
+        document.getElementById('stu-email').value = stu.Email || '';
         document.getElementById('stu-phone').value = stu.Phone || '';
         passWrap.classList.add('hidden');
         passInput.required = false;
@@ -401,17 +423,19 @@ async function loadEnrollments(type = 'join', filter = '') {
     const body = document.getElementById('m1-enrollments-body');
     const res = await apiCall(`/api/enrollment/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`);
     if (!res.success) { showToast(res.message, 'error'); return; }
+    const sysAdmin = isSystemAdmin();
     body.innerHTML = res.data.map(e => {
         const isSelf = Number(e.Is_Self) === 1;
+        const canManage = sysAdmin || Number(e.Can_Manage) === 1 || isSelf;
         return `
         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
-            <td class="px-5 py-3.5 font-mono text-xs">${isSelf && e.Student_ID ? escapeHtml(e.Student_ID) : '<span class="text-gray-400 italic">Private</span>'}</td>
+            <td class="px-5 py-3.5 font-mono text-xs">${canManage && e.Student_ID ? escapeHtml(e.Student_ID) : '<span class="text-gray-400 italic">Private</span>'}</td>
             <td class="px-5 py-3.5 font-medium">${escapeHtml(e.Student_Name || '—')} ${isSelf ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 ml-1">You</span>' : ''}</td>
             <td class="px-5 py-3.5 font-mono font-semibold text-blue-600 dark:text-blue-400">${escapeHtml(e.Course_Code || e.Course_ID)}</td>
             <td class="px-5 py-3.5">${escapeHtml(e.Course_Name || '—')}</td>
             <td class="px-5 py-3.5">${escapeHtml(e.Credits || '—')}</td>
             <td class="px-5 py-3.5 text-right">
-                ${isSelf
+                ${canManage && e.Student_ID
                     ? `<button onclick="deleteEnrollment('${escapeHtml(e.Student_ID)}', ${e.Course_ID})" class="text-red-600 hover:text-red-800 text-xs font-medium inline-flex items-center gap-1"><i data-lucide="x-circle" class="w-4 h-4"></i> Unenroll</button>`
                     : '<span class="text-xs text-gray-400">—</span>'}
             </td>
@@ -422,10 +446,19 @@ async function loadEnrollments(type = 'join', filter = '') {
 }
 
 async function openEnrollmentModal() {
-    const crsRes = await apiCall('/api/course/read.php?type=all');
-    document.getElementById('enroll-student-select').innerHTML = currentUser
-        ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
-        : '';
+    const sysAdmin = isSystemAdmin();
+    const reqs = [apiCall('/api/course/read.php?type=all')];
+    if (sysAdmin) reqs.push(apiCall('/api/student/read.php?type=all'));
+    const [crsRes, stuRes] = await Promise.all(reqs);
+
+    if (sysAdmin && stuRes && stuRes.data) {
+        document.getElementById('enroll-student-select').innerHTML = stuRes.data
+            .map(s => `<option value="${escapeHtml(s.Student_ID)}" ${currentUser && s.Student_ID === currentUser.Student_ID ? 'selected' : ''}>${escapeHtml(s.Student_ID)} — ${escapeHtml(s.Full_Name)}</option>`).join('');
+    } else {
+        document.getElementById('enroll-student-select').innerHTML = currentUser
+            ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
+            : '';
+    }
     document.getElementById('enroll-course-select').innerHTML = (crsRes.data || [])
         .map(c => `<option value="${c.Course_ID}">${escapeHtml(c.Course_Code)} — ${escapeHtml(c.Course_Name)}</option>`).join('');
     document.getElementById('enrollment-modal').classList.remove('hidden');

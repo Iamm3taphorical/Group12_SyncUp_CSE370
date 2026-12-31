@@ -213,8 +213,9 @@ INSERT INTO COURSE (Course_Code, Course_Name, Credits) VALUES
 ('CSE331', 'Data Structures', 3.0),
 ('CSE420', 'Compiler Design', 3.0);
 
--- Students (Demo password: 'pass' for students, 'admin123' for demo lead)
+-- Students (Demo password: 'pass' for students, 'admin123' for System Admin)
 INSERT INTO STUDENT (Student_ID, FName, LName, Email, Password, Phone) VALUES
+('admin', 'System', 'Admin', 'admin@syncup.edu', 'admin123', '01700000000'),
 ('2021001', 'Kabya', 'Rahman', 'kabya@g.bracu.ac.bd', 'pass', '01711000001'),
 ('2021002', 'Ariana', 'Islam', 'ariana@g.bracu.ac.bd', 'pass', '01711000002'),
 ('2021003', 'Mahir', 'Ahmed', 'mahir@g.bracu.ac.bd', 'pass', '01711000003'),

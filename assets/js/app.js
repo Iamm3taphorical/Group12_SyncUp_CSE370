@@ -5,6 +5,10 @@
 let currentUser = null;
 let currentPath = 'dashboard';
 
+function isSystemAdmin() {
+    return Boolean(currentUser && (currentUser.Is_System_Admin || String(currentUser.Student_ID || '').toLowerCase() === 'admin'));
+}
+
 const routes = [
     { path: 'dashboard', name: 'Dashboard', icon: 'layout-dashboard', file: '/pages/dashboard.html' },
     { path: 'courses_students', name: 'Courses & Students', icon: 'graduation-cap', file: '/pages/courses_students.html' },
@@ -159,12 +163,20 @@ function showDashboard() {
 
 function updateUserUI() {
     if (!currentUser) return;
+    const sysAdmin = isSystemAdmin();
     const initials = ((currentUser.FName?.[0] || '') + (currentUser.LName?.[0] || '')).toUpperCase() || 'ST';
-    document.getElementById('user-avatar').textContent = initials;
+    const avatarEl = document.getElementById('user-avatar');
+    avatarEl.textContent = initials;
+    avatarEl.classList.toggle('bg-amber-600', sysAdmin);
+    avatarEl.classList.toggle('bg-blue-600', !sysAdmin);
     document.getElementById('user-display-name').textContent = currentUser.Full_Name;
     document.getElementById('dropdown-name').textContent = currentUser.Full_Name;
     document.getElementById('dropdown-email').textContent = currentUser.Email;
     document.getElementById('dropdown-id').textContent = 'ID: ' + currentUser.Student_ID;
+    const headerBadge = document.getElementById('user-admin-badge');
+    const dropdownBadge = document.getElementById('dropdown-admin-badge');
+    if (headerBadge) headerBadge.classList.toggle('hidden', !sysAdmin);
+    if (dropdownBadge) dropdownBadge.classList.toggle('hidden', !sysAdmin);
 }
 
 function setupUserMenu() {

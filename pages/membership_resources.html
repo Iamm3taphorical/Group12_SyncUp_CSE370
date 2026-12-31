@@ -282,6 +282,7 @@ async function populateM3GroupFilters() {
         apiCall('/api/group/read.php?type=join'),
         apiCall('/api/member/read.php?type=all')
     ]);
+    const sysAdmin = isSystemAdmin();
     const myId = currentUser ? currentUser.Student_ID : null;
     const allGroups = grpRes.data || [];
     const myMemberships = memRes.data || [];
@@ -294,14 +295,14 @@ async function populateM3GroupFilters() {
 
     const addMemBtn = document.getElementById('add-member-btn');
     if (addMemBtn) {
-        addMemBtn.classList.toggle('hidden', adminGroupIds.size === 0);
+        addMemBtn.classList.toggle('hidden', !sysAdmin && adminGroupIds.size === 0);
     }
 
     const reqEl = document.getElementById('req-group-filter');
     if (reqEl) {
         const prev = reqEl.value;
-        const adminGroups = allGroups.filter(g => adminGroupIds.has(Number(g.Group_ID)));
-        reqEl.innerHTML = '<option value="">All My Admin Groups</option>' + adminGroups.map(g =>
+        const adminGroups = sysAdmin ? allGroups : allGroups.filter(g => adminGroupIds.has(Number(g.Group_ID)));
+        reqEl.innerHTML = `<option value="">${sysAdmin ? 'All Groups' : 'All My Admin Groups'}</option>` + adminGroups.map(g =>
             `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
         ).join('');
         reqEl.value = prev;
@@ -310,8 +311,8 @@ async function populateM3GroupFilters() {
     const memEl = document.getElementById('mem-group-filter');
     if (memEl) {
         const prev = memEl.value;
-        const myGroups = allGroups.filter(g => memberGroupIds.has(Number(g.Group_ID)) || adminGroupIds.has(Number(g.Group_ID)));
-        memEl.innerHTML = '<option value="">All My Groups</option>' + myGroups.map(g =>
+        const myGroups = sysAdmin ? allGroups : allGroups.filter(g => memberGroupIds.has(Number(g.Group_ID)) || adminGroupIds.has(Number(g.Group_ID)));
+        memEl.innerHTML = `<option value="">${sysAdmin ? 'All Groups' : 'All My Groups'}</option>` + myGroups.map(g =>
             `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
         ).join('');
         memEl.value = prev;
@@ -320,8 +321,8 @@ async function populateM3GroupFilters() {
     const resEl = document.getElementById('res-group-filter');
     if (resEl) {
         const prev = resEl.value;
-        const visibleGroups = allGroups.filter(g => g.Visibility === 'Public' || memberGroupIds.has(Number(g.Group_ID)) || adminGroupIds.has(Number(g.Group_ID)));
-        resEl.innerHTML = '<option value="">All Visible Groups</option>' + visibleGroups.map(g =>
+        const visibleGroups = sysAdmin ? allGroups : allGroups.filter(g => g.Visibility === 'Public' || memberGroupIds.has(Number(g.Group_ID)) || adminGroupIds.has(Number(g.Group_ID)));
+        resEl.innerHTML = `<option value="">${sysAdmin ? 'All Groups' : 'All Visible Groups'}</option>` + visibleGroups.map(g =>
             `<option value="${escapeHtml(g.Group_Name)}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`
         ).join('');
         resEl.value = prev;
@@ -369,6 +370,7 @@ async function loadRequests(type = 'join', filter = '') {
     ]);
     if (!res.success) { showToast(res.message, 'error'); return; }
 
+    const sysAdmin = isSystemAdmin();
     const myId = currentUser ? currentUser.Student_ID : null;
     const creatorGroupIds = new Set(
         (grpRes.data || []).filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID))
@@ -379,7 +381,7 @@ async function loadRequests(type = 'join', filter = '') {
 
     body.innerHTML = res.data.map(r => {
         const gid = Number(r.Group_ID);
-        const canManage = creatorGroupIds.has(gid) || adminGroupIds.has(gid);
+        const canManage = sysAdmin || Number(r.Can_Manage) === 1 || creatorGroupIds.has(gid) || adminGroupIds.has(gid);
         const badge = r.Status === 'Accepted'
             ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
             : (r.Status === 'Rejected' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300');
@@ -388,17 +390,25 @@ async function loadRequests(type = 'join', filter = '') {
         if (r.Status === 'Pending') {
             actionsHtml = canManage
                 ? `<button onclick="updateRequestStatus(${r.Request_ID}, 'Accepted')" class="px-2.5 py-1 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">Accept</button>
-                   <button onclick="updateRequestStatus(${r.Request_ID}, 'Rejected')" class="px-2.5 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>`
+                   <button onclick="updateRequestStatus(${r.Request_ID}, 'Rejected')" class="px-2.5 py-1 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg">Reject</button>
+                   <button onclick="deleteRequest(${r.Request_ID})" class="text-gray-400 hover:text-red-600 p-1" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
                 : '<span class="text-xs text-gray-400">Awaiting admin</span>';
         } else {
-            actionsHtml = `<button onclick="deleteRequest(${r.Request_ID})" class="text-gray-400 hover:text-red-600 p-1" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`;
+            actionsHtml = canManage
+                ? `<button onclick="deleteRequest(${r.Request_ID})" class="text-gray-400 hover:text-red-600 p-1" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
+                : '<span class="text-xs text-gray-400">—</span>';
         }
+
+        const studentSub = (sysAdmin || Number(r.Can_Manage) === 1) && r.Student_ID
+            ? `<p class="text-xs text-gray-400 font-mono">${escapeHtml(r.Student_ID)}${r.Email ? ' • ' + escapeHtml(r.Email) : ''}</p>`
+            : '';
 
         return `
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
                 <td class="px-5 py-3.5 text-gray-500">#${r.Request_ID}</td>
                 <td class="px-5 py-3.5">
                     <p class="font-medium">${escapeHtml(r.Student_Name || 'Student')}</p>
+                    ${studentSub}
                 </td>
                 <td class="px-5 py-3.5 font-medium">${escapeHtml(r.Group_Name || ('Group #' + r.Group_ID))}</td>
                 <td class="px-5 py-3.5 text-xs text-gray-500">${escapeHtml(r.Request_Date || '')}</td>
@@ -413,10 +423,19 @@ async function loadRequests(type = 'join', filter = '') {
 }
 
 async function openRequestModal() {
-    const grpRes = await apiCall('/api/group/read.php?type=join');
-    document.getElementById('req-student-select').innerHTML = currentUser
-        ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
-        : '';
+    const sysAdmin = isSystemAdmin();
+    const reqs = [apiCall('/api/group/read.php?type=join')];
+    if (sysAdmin) reqs.push(apiCall('/api/student/read.php?type=all'));
+    const [grpRes, stuRes] = await Promise.all(reqs);
+
+    if (sysAdmin && stuRes && stuRes.data) {
+        document.getElementById('req-student-select').innerHTML = stuRes.data
+            .map(s => `<option value="${escapeHtml(s.Student_ID)}" ${currentUser && s.Student_ID === currentUser.Student_ID ? 'selected' : ''}>${escapeHtml(s.Student_ID)} — ${escapeHtml(s.Full_Name)}</option>`).join('');
+    } else {
+        document.getElementById('req-student-select').innerHTML = currentUser
+            ? `<option value="${escapeHtml(currentUser.Student_ID)}" selected>${escapeHtml(currentUser.Student_ID)} — ${escapeHtml(currentUser.Full_Name)}</option>`
+            : '';
+    }
     const privateGroups = (grpRes.data || []).filter(g => g.Visibility === 'Private');
     document.getElementById('req-group-select').innerHTML = privateGroups.length
         ? privateGroups.map(g => `<option value="${g.Group_ID}">${escapeHtml(g.Group_Name)} (${escapeHtml(g.Course_Code)})</option>`).join('')
@@ -449,9 +468,10 @@ async function loadMembers(type = 'join', filter = '') {
     const res = await apiCall(`/api/member/read.php?type=${encodeURIComponent(type)}&filter=${encodeURIComponent(filter)}`);
     if (!res.success) { showToast(res.message, 'error'); return; }
 
+    const sysAdmin = isSystemAdmin();
     body.innerHTML = res.data.map(m => {
         const isSelf = Number(m.Is_Self) === 1;
-        const canManage = Number(m.Can_Manage) === 1;
+        const canManage = sysAdmin || Number(m.Can_Manage) === 1;
         const nextRole = m.Role === 'Admin' ? 'Member' : 'Admin';
         const nextStatus = m.Status === 'Active' ? 'Inactive' : 'Active';
         const detailLine = m.Student_ID
@@ -500,12 +520,15 @@ async function openMemberModal() {
         apiCall('/api/group/read.php?type=join'),
         apiCall('/api/member/read.php?type=all')
     ]);
+    const sysAdmin = isSystemAdmin();
     const myId = currentUser ? currentUser.Student_ID : null;
     const adminGroupIds = new Set([
         ...(grpRes.data || []).filter(g => myId && g.Created_By === myId).map(g => Number(g.Group_ID)),
         ...(memRes.data || []).filter(m => Number(m.Is_Self) === 1 && m.Role === 'Admin' && m.Status === 'Active').map(m => Number(m.Group_ID))
     ]);
-    const adminGroups = (grpRes.data || []).filter(g => adminGroupIds.has(Number(g.Group_ID)));
+    const adminGroups = sysAdmin
+        ? (grpRes.data || [])
+        : (grpRes.data || []).filter(g => adminGroupIds.has(Number(g.Group_ID)));
     if (adminGroups.length === 0) {
         showToast('Only group admins can add members directly', 'error');
         return;
@@ -546,8 +569,10 @@ async function loadResources(type = 'join', filter = '') {
     if (!res.success) { showToast(res.message, 'error'); return; }
     m3ResourcesCache = res.data;
 
+    const sysAdmin = isSystemAdmin();
     body.innerHTML = res.data.map(r => {
         const isFile = r.Resource_Kind === 'UPLOADED_FILE';
+        const canManage = sysAdmin || Number(r.Can_Manage) === 1;
         const href = isFile ? r.File_URL : r.External_URL;
         const subtypeBadge = isFile
             ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">File • ${escapeHtml(r.File_Type || 'FILE')}</span>`
@@ -565,7 +590,7 @@ async function loadResources(type = 'join', filter = '') {
                 <td class="px-5 py-3.5 text-xs text-gray-600 dark:text-gray-300">${escapeHtml(r.Shared_Groups || '—')}</td>
                 <td class="px-5 py-3.5 text-xs text-gray-500">${escapeHtml(r.Uploader_Name || 'Member')}</td>
                 <td class="px-5 py-3.5 text-right space-x-2">
-                    ${Number(r.Can_Manage) === 1
+                    ${canManage
                         ? `<button onclick="openResourceModal(${r.Resource_ID})" class="text-blue-600 hover:text-blue-800" title="Edit"><i data-lucide="edit-2" class="w-4 h-4 inline"></i></button>
                            <button onclick="deleteResource(${r.Resource_ID})" class="text-red-600 hover:text-red-800" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 inline"></i></button>`
                         : '<span class="text-xs text-gray-400">View only</span>'}
@@ -592,9 +617,12 @@ async function openResourceModal(resourceId = null) {
         apiCall('/api/group/read.php?type=join'),
         apiCall('/api/member/read.php?type=all')
     ]);
+    const sysAdmin = isSystemAdmin();
     const myId = currentUser ? currentUser.Student_ID : null;
     const memberGroupIds = new Set((memRes.data || []).filter(m => Number(m.Is_Self) === 1 && m.Status === 'Active').map(m => Number(m.Group_ID)));
-    const groups = (grpRes.data || []).filter(g => g.Visibility === 'Public' || (myId && g.Created_By === myId) || memberGroupIds.has(Number(g.Group_ID)));
+    const groups = sysAdmin
+        ? (grpRes.data || [])
+        : (grpRes.data || []).filter(g => g.Visibility === 'Public' || (myId && g.Created_By === myId) || memberGroupIds.has(Number(g.Group_ID)));
 
     const form = document.getElementById('resource-form');
     form.reset();

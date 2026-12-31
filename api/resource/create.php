@@ -96,6 +96,7 @@ try {
         $subStmt->execute([$resource_id, $ext_url, $platform]);
     }
 
+    $is_sys_admin = isSystemAdmin($student_id);
     $grpAccessStmt = $pdo->prepare(
         "SELECT 1 FROM STUDY_GROUP sg
          WHERE sg.Group_ID = ?
@@ -113,11 +114,13 @@ try {
     $linkStmt = $pdo->prepare("INSERT INTO STUDY_GROUP_RESOURCE (Group_ID, Resource_ID) VALUES (?, ?)");
     foreach ($group_ids as $gid) {
         $gidInt = (int) $gid;
-        $grpAccessStmt->execute([$gidInt, $student_id, $student_id]);
-        if (!$grpAccessStmt->fetchColumn()) {
-            $pdo->rollBack();
-            echo json_encode(['success' => false, 'message' => 'You can only share resources with public groups or private groups you belong to']);
-            exit;
+        if (!$is_sys_admin) {
+            $grpAccessStmt->execute([$gidInt, $student_id, $student_id]);
+            if (!$grpAccessStmt->fetchColumn()) {
+                $pdo->rollBack();
+                echo json_encode(['success' => false, 'message' => 'You can only share resources with public groups or private groups you belong to']);
+                exit;
+            }
         }
         $linkStmt->execute([$gidInt, $resource_id]);
     }

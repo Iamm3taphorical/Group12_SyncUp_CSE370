@@ -1,10 +1,14 @@
 <?php
 // api/dashboard/stats.php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once '../../config/db.php';
+require_once '../../config/auth_helper.php';
 header('Content-Type: application/json');
 
 $student_id = $_SESSION['student_id'] ?? null;
+$is_sys_admin = isSystemAdmin($student_id);
 
 try {
     $pendingCount = 0;
@@ -12,7 +16,12 @@ try {
     $visibleFilesCount = 0;
     $visibleLinksCount = 0;
 
-    if ($student_id) {
+    if ($is_sys_admin) {
+        $pendingCount = (int) $pdo->query("SELECT COUNT(*) FROM JOIN_REQUEST WHERE Status = 'Pending'")->fetchColumn();
+        $visibleResourcesCount = (int) $pdo->query("SELECT COUNT(*) FROM RESOURCE")->fetchColumn();
+        $visibleFilesCount = (int) $pdo->query("SELECT COUNT(*) FROM UPLOADED_FILE")->fetchColumn();
+        $visibleLinksCount = (int) $pdo->query("SELECT COUNT(*) FROM EXTERNAL_LINK")->fetchColumn();
+    } elseif ($student_id) {
         $pendStmt = $pdo->prepare(
             "SELECT COUNT(*)
              FROM JOIN_REQUEST jr
@@ -78,7 +87,15 @@ try {
     ];
 
     $my_groups = [];
-    if ($student_id) {
+    if ($is_sys_admin) {
+        $my_groups = $pdo->query(
+            "SELECT sg.Group_ID, sg.Group_Name, sg.Visibility, c.Course_Code, c.Course_Name,
+                    'System Admin' AS Role, 'Active' AS Status
+             FROM STUDY_GROUP sg
+             JOIN COURSE c ON sg.Course_ID = c.Course_ID
+             ORDER BY sg.Created_At DESC"
+        )->fetchAll();
+    } elseif ($student_id) {
         $stmt = $pdo->prepare(
             "SELECT sg.Group_ID, sg.Group_Name, sg.Visibility, c.Course_Code, c.Course_Name, gm.Role, gm.Status
              FROM GROUP_MEMBER gm

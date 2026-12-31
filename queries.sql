@@ -1,7 +1,3 @@
--- =========================================================
--- CSE370 Reference SQL Queries (JOIN, Nested, Aggregation)
--- Study Group Management System (Compact 4-Module Version)
--- =========================================================
 USE StudyGroupManagement;
 
 -- ---------------------------------------------------------

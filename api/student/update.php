@@ -10,13 +10,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $actor_id = requireAuthenticatedStudent();
+$is_sys_admin = isSystemAdmin($actor_id);
 $student_id = trim($_POST['student_id'] ?? $actor_id);
+if ($student_id === '') {
+    $student_id = $actor_id;
+}
 $fname = trim($_POST['fname'] ?? '');
 $lname = trim($_POST['lname'] ?? '');
 $email = trim($_POST['email'] ?? '');
 $phone = trim($_POST['phone'] ?? '');
 
-if ($student_id !== $actor_id) {
+if (!$is_sys_admin && $student_id !== $actor_id) {
     echo json_encode(['success' => false, 'message' => 'You can only edit your own profile']);
     exit;
 }
@@ -30,14 +34,19 @@ try {
     $stmt = $pdo->prepare(
         "UPDATE STUDENT SET FName = ?, LName = ?, Email = ?, Phone = ? WHERE Student_ID = ?"
     );
-    $stmt->execute([$fname, $lname, $email, $phone ?: null, $actor_id]);
+    $stmt->execute([$fname, $lname, $email, $phone ?: null, $student_id]);
 
-    $_SESSION['fname'] = $fname;
-    $_SESSION['lname'] = $lname;
-    $_SESSION['email'] = $email;
-    $_SESSION['phone'] = $phone;
+    if ($student_id === $actor_id) {
+        $_SESSION['fname'] = $fname;
+        $_SESSION['lname'] = $lname;
+        $_SESSION['email'] = $email;
+        $_SESSION['phone'] = $phone ?: null;
+    }
 
-    echo json_encode(['success' => true, 'message' => 'Your profile has been updated']);
+    $msg = ($student_id === $actor_id)
+        ? 'Your profile has been updated'
+        : 'Student profile updated';
+    echo json_encode(['success' => true, 'message' => $msg]);
 } catch (PDOException $e) {
     echo json_encode(['success' => false, 'message' => 'Database error: ' . $e->getMessage()]);
 }

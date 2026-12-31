@@ -2,6 +2,7 @@
 // api/auth/login.php
 session_start();
 require_once '../../config/db.php';
+require_once '../../config/auth_helper.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -32,11 +33,13 @@ try {
     }
 
     if ($password === $user['Password'] || password_verify($password, $user['Password'])) {
+        $isSysAdmin = isSystemAdmin($user['Student_ID']);
         $_SESSION['student_id'] = $user['Student_ID'];
         $_SESSION['fname'] = $user['FName'];
         $_SESSION['lname'] = $user['LName'];
         $_SESSION['email'] = $user['Email'];
         $_SESSION['phone'] = $user['Phone'];
+        $_SESSION['is_system_admin'] = $isSysAdmin;
 
         echo json_encode([
             'success' => true,
@@ -47,7 +50,8 @@ try {
                 'LName' => $user['LName'],
                 'Full_Name' => trim($user['FName'] . ' ' . $user['LName']),
                 'Email' => $user['Email'],
-                'Phone' => $user['Phone']
+                'Phone' => $user['Phone'],
+                'Is_System_Admin' => $isSysAdmin
             ]
         ]);
     } else {

@@ -59,7 +59,7 @@
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                 <h3 class="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
-                    <i data-lucide="users" class="w-4 h-4 text-emerald-500"></i> My Study Groups
+                    <i data-lucide="users" class="w-4 h-4 text-emerald-500"></i> <span id="my-groups-heading">My Study Groups</span>
                 </h3>
                 <button onclick="loadPage('groups')" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">Manage all</button>
             </div>
@@ -103,22 +103,37 @@
     document.getElementById('stat-pending').textContent = c.pending_requests;
     document.getElementById('stat-sessions').textContent = c.sessions;
 
+    const sysAdmin = isSystemAdmin();
+    const myGroupsHeading = document.getElementById('my-groups-heading');
+    if (myGroupsHeading && sysAdmin) myGroupsHeading.textContent = 'All Study Groups';
+
     const myGroupsEl = document.getElementById('my-groups-list');
-    if (res.my_groups.length === 0) {
-        myGroupsEl.innerHTML = '<p class="p-4 text-sm text-gray-400 text-center">You have not joined any study groups yet.</p>';
+    const groupsList = Array.isArray(res.my_groups) ? res.my_groups : [];
+    if (groupsList.length === 0) {
+        myGroupsEl.innerHTML = `<p class="p-4 text-sm text-gray-400 text-center">${sysAdmin ? 'No study groups created yet.' : 'You have not joined any study groups yet.'}</p>`;
     } else {
-        myGroupsEl.innerHTML = res.my_groups.map(g => `
+        myGroupsEl.innerHTML = groupsList.map(g => {
+            const badges = [];
+            if (g.Role) {
+                badges.push(`<span class="px-2 py-0.5 text-xs rounded-full font-medium ${g.Role === 'Admin' || g.Role === 'System Admin' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}">${escapeHtml(g.Role)}</span>`);
+            } else if (g.Visibility) {
+                badges.push(`<span class="px-2 py-0.5 text-xs rounded-full font-medium ${g.Visibility === 'Public' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'}">${escapeHtml(g.Visibility)}</span>`);
+            }
+            if (g.Status) {
+                badges.push(`<span class="px-2 py-0.5 text-xs rounded-full font-medium ${g.Status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-gray-100 text-gray-500'}">${escapeHtml(g.Status)}</span>`);
+            }
+            return `
             <div class="p-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/40 rounded-lg">
                 <div>
                     <p class="text-sm font-semibold text-gray-900 dark:text-white">${escapeHtml(g.Group_Name)}</p>
                     <p class="text-xs text-gray-500 dark:text-gray-400">${escapeHtml(g.Course_Code)} — ${escapeHtml(g.Course_Name)}</p>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 text-xs rounded-full font-medium ${g.Role === 'Admin' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}">${escapeHtml(g.Role)}</span>
-                    <span class="px-2 py-0.5 text-xs rounded-full font-medium ${g.Status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-gray-100 text-gray-500'}">${escapeHtml(g.Status)}</span>
+                    ${badges.join('')}
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
     }
 
     const sessionsEl = document.getElementById('upcoming-sessions-list');

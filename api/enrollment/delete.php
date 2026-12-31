@@ -10,10 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $actor_id = requireAuthenticatedStudent();
-$student_id = trim($_POST['student_id'] ?? $actor_id);
+$is_sys_admin = isSystemAdmin($actor_id);
+$student_id = trim($_POST['student_id'] ?? '');
+if ($student_id === '') {
+    $student_id = $actor_id;
+}
 $course_id = $_POST['course_id'] ?? '';
 
-if ($student_id !== $actor_id) {
+if (!$is_sys_admin && $student_id !== $actor_id) {
     echo json_encode(['success' => false, 'message' => 'You can only unenroll yourself']);
     exit;
 }

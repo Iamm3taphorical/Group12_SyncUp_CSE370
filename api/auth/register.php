@@ -2,6 +2,7 @@
 // api/auth/register.php
 session_start();
 require_once '../../config/db.php';
+require_once '../../config/auth_helper.php';
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -21,6 +22,11 @@ if (!$student_id || !$fname || !$lname || !$email || !$password) {
     exit;
 }
 
+if (isSystemAdmin($student_id)) {
+    echo json_encode(['success' => false, 'message' => 'That Student ID is reserved for System Admin']);
+    exit;
+}
+
 try {
     $hashed = password_hash($password, PASSWORD_DEFAULT);
     $stmt = $pdo->prepare(
@@ -34,6 +40,7 @@ try {
     $_SESSION['lname'] = $lname;
     $_SESSION['email'] = $email;
     $_SESSION['phone'] = $phone ?: null;
+    $_SESSION['is_system_admin'] = false;
 
     echo json_encode([
         'success' => true,
@@ -44,7 +51,8 @@ try {
             'LName' => $lname,
             'Full_Name' => trim($fname . ' ' . $lname),
             'Email' => $email,
-            'Phone' => $phone ?: null
+            'Phone' => $phone ?: null,
+            'Is_System_Admin' => false
         ]
     ]);
 } catch (PDOException $e) {
